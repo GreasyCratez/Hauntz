@@ -1,0 +1,28 @@
+{
+  "name": "Hauntz",
+  "manufacturer": "GreasyCratez",
+  "version": "0.2.0",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "Hntz",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "HAUNTZ",
+  "knobs": [
+    { "parameter": 1, "label": "Action" },
+    { "parameter": 4, "label": "Poles" },
+    { "parameter": 2, "label": "Mix" }
+  ],
+  "shiftKnobs": [
+    { "parameter": 3, "label": "Feedback" },
+    { "parameter": 5, "label": "Mode" },
+    { "parameter": 9, "label": "Shape" }
+  ],
+  "file32": "VST/hauntz-arm32.so",
+  "file64": "VST/hauntz-arm64.so",
+  "description": "32-pole phase computer: standard, manual and envelope sweeps, a poles knob from 2 to 32, feedback into a singing tone, and a secret menu for the sweep shape, the top of the sweep and the envelope attack. Modelled on a phase-computer pedal. Knobs are 0 to 127.",
+  "author": "GreasyCratez",
+  "url": "",
+  "license": "MIT"
+}

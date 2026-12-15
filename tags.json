@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "hauntz",
+  "kind": "effect",
+  "style": "modulation",
+  "family": "Mod",
+  "tags": [
+    "phaser",
+    "envelope-follower",
+    "feedback",
+    "analog-modeling",
+    "pedal-style",
+    "stereo",
+    "circuit-bent"
+  ],
+  "clap": [
+    "audio-effect",
+    "phaser",
+    "stereo"
+  ],
+  "vst3": "Fx|Modulation"
+}
