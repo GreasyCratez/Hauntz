@@ -69,6 +69,8 @@ public:
         heldG_ = 0.2f;
         driftPh_ = 0.f;
         slipSm_ = 0.f;
+        slipTgt_ = 0.f;
+        slipCnt_ = 0;
         rng_ = 0xA341316Cu;
         primed_ = false;
     }
@@ -157,10 +159,15 @@ public:
             const float hzNow = hz * (1.f + drift * 0.35f * wob);
 
             if (slip > 0.f) {
-                rng_ = rng_ * 1664525u + 1013904223u;
-                const float nse = ((rng_ >> 8) & 1023) / 1023.f;   // 0..1
-                const float target = (nse * 2.f - 1.f) * slip * 5.5f;
-                slipSm_ += 0.002f * (target - slipSm_);
+                // Sample-and-hold: a new random pole offset every 1/(2..8 Hz), glided to in ~30 ms,
+                // so the pole position audibly wanders (+-5.5 poles-steps at full Slip).
+                if (--slipCnt_ <= 0) {
+                    rng_ = rng_ * 1664525u + 1013904223u;
+                    const float nse = ((rng_ >> 8) & 1023) / 1023.f;   // 0..1
+                    slipTgt_ = (nse * 2.f - 1.f) * slip * 5.5f;
+                    slipCnt_ = std::max(1, (int)(sr_ / (2.f + 6.f * slip)));
+                }
+                slipSm_ += 0.0007f * (slipTgt_ - slipSm_);
             } else {
                 slipSm_ += 0.01f * (0.f - slipSm_);
             }
@@ -378,6 +385,8 @@ private:
     float heldG_ = 0.2f;
     float driftPh_ = 0.f;
     float slipSm_ = 0.f;
+    float slipTgt_ = 0.f;
+    int slipCnt_ = 0;
     uint32_t rng_ = 1;
     bool held_ = false;
     bool primed_ = false;

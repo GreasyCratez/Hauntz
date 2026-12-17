@@ -4,7 +4,7 @@ A 32-pole phase computer for Akai MPC standalones: standard, manual and envelope
 feedback that sings instead of hashing, and a secret page for the sweep shape, the top of the sweep and the envelope
 attack. A GreasyCratez recreation: our own code and our own face, no brand, logo or text of the original in the plugin.
 
-- uid `Hntz`, version 0.2.0, effect (stereo in / stereo out).
+- uid `Hntz`, version 0.2.1, effect (stereo in / stereo out).
 - Needs MPC OS 3.10.1 or later, with External Plugin Support on (Preferences > Enhancements (Beta) > Enable
   Enhancements and External Plugin Support). On the MPC Sample it runs as Knob FX (firmware 1.4.0 or later; MIDI
   Config > Dev Enhancements (Beta), then Custom Plug-In Support). It does not load as an instrument. No MIDI in or out.
@@ -40,6 +40,7 @@ Copy `GreasyCratez - VST - Hauntz` (from the release zip) into a `VST2 Plugins` 
 
 ## Changes
 
+- 0.2.1: BENT Slip fixed: sample-and-hold random pole offset (2-8 Hz, glided) so the pole count audibly wanders (was averaged away). Tested on an MPC Key 61 (2026-12-17).
 - 0.2.0: new 3D pedal skin. Sound, parameters and Q-Link map unchanged.
 - 0.1.x: first builds.
 
