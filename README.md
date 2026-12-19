@@ -1,5 +1,7 @@
 # Hauntz
 
+![Hauntz](docs/screenshots/hauntz.png)
+
 A 32-pole phase computer for Akai MPC standalones: standard, manual and envelope sweeps, a Poles knob from 2 to 32,
 feedback that sings instead of hashing, and a secret page for the sweep shape, the top of the sweep and the envelope
 attack. A GreasyCratez recreation: our own code and our own face, no brand, logo or text of the original in the plugin.
