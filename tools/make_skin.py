@@ -12,6 +12,9 @@ The CONTROL DECK on the right holds the Q-Link columns. PEDAL (fnKey 0): Action 
 Feedback, Poles / Engage. SECRET (fnKey 1) and MIDI (fnKey 2) show the same pedal with their own decks. BENT (fnKey 3):
 tools/bent_board.py + tools/bent_spec.py, untouched. Q-Links.json is byte-identical to 0.1.1.
 
+0.2.2: the pedal pages lie on the butcher-block desk (tools/chassis/desk.png, tools/desk_wood.py) with wood showing
+round the deck; the pedal is at 95 %. BENT is untouched.
+
 Usage:  make_skin.py <build/params.json> <out skins dir> [--preview <dir>]
 """
 
@@ -76,14 +79,25 @@ with open(os.path.join(CHASSIS, "anchors.json"), encoding="utf-8") as _f:
     ANCH = json.load(_f)
 FACE_S = 80                               # a face knob's film strip cell (pointer only)
 
-# The deck: right of the pedal
-PX, PY, PW, PH = 506, 8, 766, 612
-COL_X0, COL_PITCH = 518, 185              # Q-Link frames 175 wide, 10 apart
+MARGIN = 26                               # wood showing round the deck
+GAP = 22                                  # wood between the pedal and the deck
+
+
+def _pedal_right():
+    """The pedal's right-most solid pixel on the screen, read off the plate."""
+    a = np.asarray(Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA"))[..., 3]
+    return int(np.where((a > 200).any(axis=0))[0].max())
+
+
+# The deck: right of the pedal, on the desk
+PX, PY = _pedal_right() + GAP, MARGIN
+PW, PH = W - MARGIN - PX, HT - 2 * MARGIN
+COL_X0, COL_PITCH = PX + 15, 183          # Q-Link frames 162 wide, 21 apart
 CELL_W = 150
 QPAD = 6
-P_ROWS, P_CELL_H, P_KNOB = (98, 252, 406), 140, 72      # three rows
+P_ROWS, P_CELL_H, P_KNOB = (106, 259, 412), 140, 72     # three rows
 P_NAME_Y, P_VAL_Y = 92, 106
-O_ROWS, O_CELL_H, O_KNOB = (96, 222, 348, 474), 116, 56  # four rows
+O_ROWS, O_CELL_H, O_KNOB = (106, 223, 340, 457), 112, 56  # four rows
 O_NAME_Y, O_VAL_Y = 72, 86
 VAL_W, VAL_H = 132, 24
 MODE_LIGHT = [(120, 200, 206), (232, 176, 100), (232, 126, 138), (182, 156, 232)]
@@ -704,8 +718,8 @@ def page_deck(name):
 # ------------------------------------------------------------------------------------------------------------------
 # The pages
 # ------------------------------------------------------------------------------------------------------------------
-SECRET_CARD = (892, 30, 350, 566)
-MIDI_CARD = (708, 30, 534, 566)
+SECRET_CARD = (PX + 384, PY + 22, PW - 406, PH - 44)
+MIDI_CARD = (PX + 222, PY + 22, PW - 244, PH - 44)
 CC_TABLE = [(7, "Volume"), (14, "Action"), (15, "Mix"), (16, "Feedback"), (17, "Poles"), (18, "Mode"), (19, "Exp target"),
             (20, "Pause"), (21, "Shape"), (22, "Screech"), (23, "Attack"), (51, "Sync"), (100, "Expression"), (102, "Engage")]
 SECRET_LINES = [("H", "SECRET MENU"), ("T", "On the real pedal these sit behind"), ("T", "the footswitches. Here, a page."),
@@ -755,16 +769,31 @@ def midi_print(p):
     p.text((x0 + 22, y0 + ch - 36), "Assign these CCs in your host.", 17, INK, track=0.3, anchor="lm", path=FONT_MED)
 
 
+def desk():
+    """Behind everything: the butcher-block desk, lit like the pedal (tools/chassis/desk.png, render_pedal.py --desk)."""
+    im = Image.open(os.path.join(CHASSIS, "desk.png")).convert("RGBA")
+    if im.size != (W, HT):
+        raise ValueError("tools/chassis/desk.png must be %dx%d" % (W, HT))
+    return im
+
+
+def lay_panel(im, pan, x, y):
+    """Lay the deck on the desk: a tight contact shadow and a wider soft one, thrown right and down like the pedal's."""
+    a = pan.getchannel("A")
+    for dx, dy, blur, alpha in ((2, 3, 2.5, 150), (7, 10, 13, 115)):
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.paste((18, 10, 4, alpha), (x + dx, y + dy), a)
+        im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
+    im.alpha_composite(pan, (x, y))
+
+
 def draw_page(name):
     plate = Image.open(os.path.join(CHASSIS, "pedal.png")).convert("RGBA")
     if plate.size != (W, HT):
         raise ValueError("tools/chassis/pedal.png must be %dx%d" % (W, HT))
-    im = plate.copy()
-    panel = deck_panel(PW, PH)
-    sh = Image.new("RGBA", (W, HT), (0, 0, 0, 0))
-    sh.paste((0, 0, 0, 190), (PX - 5, PY + 7), panel.getchannel("A"))
-    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(9)))
-    im.alpha_composite(panel, (PX, PY))
+    im = desk()
+    im.alpha_composite(plate)                    # before the deck: its shadow must not dim the deck's labels
+    lay_panel(im, deck_panel(PW, PH), PX, PY)
     sc = screw(14)
     for sx, sy in ((PX + 20, PY + 20), (PX + PW - 20, PY + 20), (PX + 20, PY + PH - 20), (PX + PW - 20, PY + PH - 20)):
         im.alpha_composite(sc, (sx - 7, sy - 7))
@@ -782,28 +811,31 @@ def draw_page(name):
             im.alpha_composite(value_slot(VAL_W, VAL_H), (wd["x"] + (CELL_W - VAL_W) // 2, wd["y"] + wd["val_y"]))
         p.text((wd["x"] + CELL_W / 2, wd["y"] + wd["name_y"]), NAMES[wd["param"]], 16, SILVER, track=1.6, path=FONT_ARCHIVO)
     title = {"PEDAL": "THE PEDAL", "SECRET": "SECRET MENU", "MIDI": "MIDI"}[name]
-    p.text((COL_X0 + 16, 44), title, 26, SILVER, track=2.0, anchor="lm", path=FONT_ARCHIVO)
+    # SECRET and MIDI have narrow heads: smaller lettering so the title and the Q-Link note do not run into each other
+    p.text((COL_X0 + 16, PY + 34), title, 22 if name == "SECRET" else 26, SILVER, track=1.5 if name == "SECRET" else 2.0,
+           anchor="lm", path=FONT_ARCHIVO)
     ncols = len(deck_cols(name))
-    right = COL_X0 + ncols * COL_PITCH - 14
-    p.text((right, 46), "Q-LINK COLUMNS", 15, SILVER_DIM, track=1.8, anchor="rm", path=FONT_SEMI)
-    p.line([(COL_X0 + 8, 64), (right, 64)], width=1.2, fill=SILVER_DIM)
+    right = PX + 210 if name == "MIDI" else COL_X0 + ncols * COL_PITCH - 22
+    p.text((right, PY + 36), "Q-LINK COLUMNS", 13 if name == "MIDI" else 15, SILVER_DIM, track=1.0 if name == "MIDI" else 1.8,
+           anchor="rm", path=FONT_SEMI)
+    p.line([(COL_X0 + 8, PY + 50), (right, PY + 50)], width=1.2, fill=SILVER_DIM)
     if name == "PEDAL":
         for c, t in enumerate(P_TITLES):
-            p.text((col_x(c) + CELL_W / 2, 80), t, 15, RED, track=1.8, path=FONT_SEMI)
+            p.text((col_x(c) + CELL_W / 2, PY + 63), t, 15, RED, track=1.8, path=FONT_SEMI)
         cx = col_x(2) + CELL_W / 2
         for i, t in enumerate(("THE LEFT LAMP", "IS PAUSE: THE", "SWEEP IS HELD.", "THE RIGHT LAMP", "IS ENGAGE: THE", "PEDAL IS ON.", "",
                                "MODE IS THE", "TWO TOGGLES:", "FOUR WAYS TO", "SWEEP.")):
             if t:
-                p.text((cx, 278 + i * 22), t, 15, SILVER_DIM, track=0.9, path=FONT_SEMI)
+                p.text((cx, P_ROWS[1] + 27 + i * 22), t, 15, SILVER_DIM, track=0.9, path=FONT_SEMI)
     elif name == "SECRET":
         for c, t in enumerate(S_TITLES):
-            p.text((col_x(c) + CELL_W / 2, 79), t, 15, RED, track=1.8, path=FONT_SEMI)
+            p.text((col_x(c) + CELL_W / 2, PY + 63), t, 15, RED, track=1.8, path=FONT_SEMI)
         card_print(p, SECRET_CARD, SECRET_LINES)
     else:
-        p.text((col_x(0) + CELL_W / 2, 80), "CONTROL INPUT", 15, RED, track=1.8, path=FONT_SEMI)
+        p.text((col_x(0) + CELL_W / 2, PY + 63), "CONTROL INPUT", 15, RED, track=1.8, path=FONT_SEMI)
         midi_print(p)
     if name != "SECRET":
-        p.text((COL_X0 + 16, 588), "GREASYCRATEZ", 15, SILVER_DIM, track=2.6, anchor="lm", path=FONT_SEMI)
+        p.text((COL_X0 + 16, PY + PH - 29), "GREASYCRATEZ", 15, SILVER_DIM, track=2.6, anchor="lm", path=FONT_SEMI)
     im.alpha_composite(p.flat())
     return im
 
@@ -883,7 +915,7 @@ def build_tui():
         deck = deck_widgets(cols, small)
         ch = children_for(face_widgets() + deck, cell_defs)
         tabs.append(obj(("version", 1), ("tabName", name), ("fnKeyIndex", fk), ("fnKeySubIndex", 0),
-                        ("componentDefinition", component_definition([], ch, bgc, bg_image="bg_%s.png" % name.lower())),
+                        ("componentDefinition", component_definition([], ch, "ff5e4330", bg_image="bg_%s.png" % name.lower())),
                         ("qlinkBoundsData", column_rects(deck))))
     defs = list(cell_defs.items())
     defs.append(("knob overlay", overlay_component("KnobOverlay", knob_overlay_data(False), bgc)))
